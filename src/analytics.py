@@ -62,7 +62,8 @@ def run_analytics():
 
         print("\n--- TOP 10 CUSTOMERS ---")
         print(pd.read_sql_query("""
-            SELECT * FROM TopCustomers
+            SELECT *
+            FROM TopCustomers
             WHERE customer_rank <= 10
             ORDER BY customer_rank
         """, conn))
@@ -70,8 +71,9 @@ def run_analytics():
         # RESTAURANT-WISE SALES
         print("\n--- RESTAURANT SALES ---")
         print(pd.read_sql_query("""
-            SELECT r.name,
-                   SUM(o.total_amount) AS total_sales
+            SELECT
+                r.name,
+                SUM(o.total_amount) AS total_sales
             FROM Restaurant r
             JOIN Orders o
                 ON r.restaurant_id = o.restaurant_id
@@ -82,10 +84,13 @@ def run_analytics():
         # WINDOW FUNCTION: Running sales total
         print("\n--- RUNNING SALES TOTAL ---")
         print(pd.read_sql_query("""
-            SELECT order_id, order_date, total_amount,
-                   SUM(total_amount) OVER (
-                       ORDER BY order_date, order_id
-                   ) AS running_total
+            SELECT
+                order_id,
+                order_date,
+                total_amount,
+                SUM(total_amount) OVER (
+                    ORDER BY order_date, order_id
+                ) AS running_total
             FROM Orders
             LIMIT 10
         """, conn))
@@ -125,9 +130,7 @@ def run_analytics():
             "SELECT customer_id, total_amount FROM Orders", conn
         )
 
-        customer_counts = orders.groupby(
-            "customer_id"
-        ).size()
+        customer_counts = orders.groupby("customer_id").size()
 
         repeat_rate = (
             (customer_counts > 1).sum()
@@ -144,6 +147,33 @@ def run_analytics():
         print("Repeat customer rate:", round(repeat_rate, 2), "%")
         print("\nTop 10 customer spending:")
         print(customer_spend)
+
+        # WEATHER IMPACT ON DELIVERY DELAYS
+        print("\n--- WEATHER IMPACT ON DELIVERY DELAYS ---")
+
+        weather_analysis = pd.read_sql_query("""
+            SELECT
+                CASE
+                    WHEN w.precipitation > 0 THEN 'Rain'
+                    ELSE 'No Rain'
+                END AS weather_condition,
+                COUNT(*) AS total_orders,
+                ROUND(AVG(a.delay_minutes), 2)
+                    AS average_delay_minutes,
+                SUM(
+                    CASE
+                        WHEN a.delay_minutes > 0 THEN 1
+                        ELSE 0
+                    END
+                ) AS delayed_orders
+            FROM OrderAnalytics a
+            JOIN Weather w
+                ON a.order_id = w.order_id
+            GROUP BY weather_condition
+            ORDER BY weather_condition
+        """, conn)
+
+        print(weather_analysis)
 
     finally:
         conn.close()
