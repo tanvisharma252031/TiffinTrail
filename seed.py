@@ -87,15 +87,15 @@ try:
         )
     ]
 
-    # Generate 1,000 orders
-    for i in range(1, 1001):
+    # Generate 3,000 orders across 30 days
+    for i in range(1, 3001):
         order_id = 10000 + i
         customer_id = random.choice(customers)
         restaurant_id = random.choice(restaurants)
         partner_id = random.choice(partners)
 
         order_time = datetime(2026, 10, 1) + timedelta(
-            days=random.randint(0, 65),
+            days=random.randint(0, 29),
             hours=random.randint(9, 22)
         )
 

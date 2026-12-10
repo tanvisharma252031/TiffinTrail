@@ -45,3 +45,5 @@ logs/
 *.tmp
 *.bak
 
+# Generated ETL output
+data/processed/
